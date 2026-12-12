@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Foot mold box viewer and generator</title>
+<meta name="description" content="View resin-printable foot mold boxes in 3D, open your own STL files, or generate a new mold box from a foot skin STL.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1a0f1f;--panel:#24152bf2;--ink:#fff;--soft:#cbbfd8;--dusk:#8f7aa8;--rose:#ff8fa3;--line:#3b2a45;--btn:#2e1d36}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1{font:300 clamp(26px,3.4vw,38px)/1.05 "Inter Tight",Inter,sans-serif;margin:0;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}
+a{color:var(--rose)}
+:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{padding:14px max(3vw,16px) 10px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:space-between}
+header p{margin:2px 0 0;color:var(--soft);font-size:14px;max-width:70ch}
+.hbtns{display:flex;gap:8px;flex-wrap:wrap}
+.btn{min-height:40px;padding:6px 14px;border-radius:10px;border:1px solid var(--line);background:var(--btn);cursor:pointer;font-size:14px;display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--ink)}
+.btn.primary{background:var(--rose);border-color:var(--rose);color:#1a0f1f;font-weight:600}
+.btn:disabled{opacity:.5;cursor:default}
+main{position:relative;border-top:1px solid var(--line)}
+.view{position:relative;height:calc(100svh - 86px);min-height:460px}
+.view canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.view.drag::after{content:"Drop STL files to open them";position:absolute;inset:12px;border:2px dashed var(--rose);border-radius:16px;display:grid;place-content:center;background:#1a0f1fcc;font-size:18px}
+#load{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;color:var(--soft);font-size:15px;padding:16px;pointer-events:none}
+#load .bar{width:min(320px,70vw);height:4px;background:var(--line);border-radius:2px;overflow:hidden}
+#load .bar i{display:block;height:100%;width:0;background:var(--rose);transition:width .2s}
+.tools{position:absolute;left:16px;top:16px;width:330px;max-height:calc(100% - 32px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;gap:16px;backdrop-filter:blur(6px)}
+.tools h2{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--soft);display:flex;justify-content:space-between;gap:8px}
+.tools h2 output{font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums}
+select{width:100%;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--btn);padding:4px 8px}
+.desc{font-size:13px;color:var(--soft);margin:6px 0 0}
+.part{display:grid;grid-template-columns:22px 16px 1fr auto;gap:10px;align-items:center;padding:4px 0;min-height:44px}
+.part label{display:contents;cursor:pointer}
+.part input,.chk input{width:18px;height:18px;accent-color:var(--rose);margin:0}
+.sw{width:16px;height:16px;border-radius:4px;box-shadow:inset 0 0 0 1px #0004}
+.part small{display:block;color:var(--soft);font-size:12.5px;font-variant-numeric:tabular-nums}
+.dl{border:1px solid var(--line);background:var(--btn);border-radius:8px;min-width:36px;min-height:32px;cursor:pointer;font-size:13px;padding:2px 8px;color:var(--ink);text-decoration:none;display:inline-grid;place-content:center}
+input[type=range]{width:100%;accent-color:var(--rose);height:28px;margin:0}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{flex:1 1 auto;min-height:36px;padding:4px 10px;border-radius:8px;border:1px solid var(--line);background:var(--btn);cursor:pointer;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--rose);border-color:var(--rose);color:#1a0f1f;font-weight:600}
+.chk{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--soft);min-height:32px;cursor:pointer}
+.note{font-size:12.5px;color:var(--dusk);margin:0}
+dialog{background:#24152b;color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:0;width:min(640px,94vw);max-height:92svh}
+dialog::backdrop{background:#0009}
+.dlg{padding:18px 20px;display:grid;gap:14px}
+.dlg h2{margin:0;font:300 26px/1.1 "Inter Tight",Inter,sans-serif}
+.dlg p{margin:0;color:var(--soft);font-size:14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+.fld{display:grid;gap:4px;font-size:13px;color:var(--soft)}
+.fld input[type=number],.fld input[type=text]{min-height:38px;border-radius:8px;border:1px solid var(--line);background:var(--btn);padding:4px 10px}
+.fld input[type=file]{font-size:14px}
+.steps{margin:0;padding-left:20px;display:grid;gap:8px;font-size:14px;color:var(--soft)}
+.warn{font-size:13px!important;color:var(--rose)!important}
+pre#glog{margin:0;background:#140b18;border:1px solid var(--line);border-radius:10px;padding:10px;font:12px/1.45 ui-monospace,Consolas,monospace;color:var(--soft);height:200px;overflow:auto;white-space:pre-wrap}
+#gstat{font-size:14px;color:var(--ink);min-height:1.4em}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.kinds{border:0;margin:0;padding:0;display:grid;gap:8px}
+.kinds legend{padding:0;margin-bottom:4px}
+.kind{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;background:var(--btn)}
+.kind:has(input:checked){border-color:var(--rose)}
+.kind input{margin-top:4px;accent-color:var(--rose)}
+.kind small{display:block;color:var(--soft);font-size:13px}
+details summary{cursor:pointer;color:var(--soft);font-size:14px}
+#boxAct{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+#boxAct:empty{display:none}
+#boxAct .btn{min-height:34px;padding:4px 10px;font-size:13px}
+#who{font-size:13px;color:var(--soft);align-self:center}
+#gStat,#aStat{font-size:14px;color:var(--ink);min-height:1.4em}
+@media(max-width:700px){.view{height:62svh;min-height:340px}.tools{position:static;width:auto;max-height:none;margin:12px;border-radius:12px}.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Foot mold box</h1><p>Resin mold boxes for silicone foot models. Drag to turn, scroll or pinch to zoom, right-drag or two fingers to pan.</p></div>
+  <div class="hbtns">
+    <span id="who"></span>
+    <button class="btn" id="acctBtn" type="button">Sign in</button>
+    <button class="btn" id="openBtn" type="button">Open STL files</button>
+    <button class="btn primary" id="genBtn" type="button">Generate a mold box</button>
+    <input type="file" id="openFile" accept=".stl" multiple hidden>
+  </div>
+</header>
+<main>
+  <section class="view" id="view" aria-label="3D view of the mold box">
+    <div id="load"><span id="loadtxt">Loading…</span><div class="bar"><i id="loadbar"></i></div></div>
+  </section>
+  <aside class="tools" aria-label="View tools">
+    <div><h2>Mold box</h2><select id="boxSel" aria-label="Choose a mold box"></select><p class="desc" id="boxDesc"></p><div id="boxAct"></div></div>
+    <div><h2>Pieces</h2><div id="parts"></div></div>
+    <div><h2>Pull apart <output id="exv">0 mm</output></h2><input type="range" id="ex" min="0" max="80" step="1" value="0" aria-label="Pull the pieces apart"></div>
+    <div><h2>Section <output id="secv">off</output></h2>
+      <div class="seg" id="axis"><button data-a="off" aria-pressed="true">Off</button><button data-a="x" aria-pressed="false">Profile</button><button data-a="y" aria-pressed="false">Across</button><button data-a="z" aria-pressed="false">Level</button></div>
+      <input type="range" id="sec" min="0" max="1000" value="500" disabled aria-label="Section position">
+      <label class="chk"><input type="checkbox" id="flip"> Show the other half</label></div>
+    <div><h2>View</h2><div class="seg" id="views"><button data-v="iso" aria-pressed="true">3/4</button><button data-v="top" aria-pressed="false">Top</button><button data-v="side" aria-pressed="false">Side</button><button data-v="front" aria-pressed="false">Toes</button><button data-v="below" aria-pressed="false">Below</button></div></div>
+    <label class="chk"><input type="checkbox" id="xray"> See-through</label>
+    <p class="note">Sizes in mm (X × Y × Z, as in the files). Volume is each piece's own resin. ⬇ downloads the piece as STL.</p>
+  </aside>
+</main>
+
+<dialog id="acct" aria-labelledby="acctTitle">
+  <form class="dlg" id="acctForm">
+    <h2 id="acctTitle">Sign in</h2>
+    <p>Your boxes are private: only you can see the skins you upload and the pieces made from them.</p>
+    <label class="fld">Email<input type="email" id="aEmail" autocomplete="email" required></label>
+    <label class="fld">Password (at least 8 characters)<input type="password" id="aPass" autocomplete="current-password" minlength="8" required></label>
+    <p id="aStat" role="status"></p>
+    <div class="row">
+      <button class="btn" type="button" id="aClose">Close</button>
+      <button class="btn" type="button" id="aUp">Create account</button>
+      <button class="btn primary" type="submit" id="aIn">Sign in</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="gen" aria-labelledby="genTitle">
+  <form class="dlg" id="gForm">
+    <h2 id="genTitle">Generate a mold box</h2>
+    <p>Upload your foot <b>skin STL</b> (in mm, toes toward −Y, heel toward +Y, Z up). It stays private to your account.</p>
+    <label class="fld">Name<input type="text" id="gName" maxlength="40" placeholder="e.g. left_foot_patient3" required></label>
+    <fieldset class="kinds">
+      <legend class="fld">What to make</legend>
+      <label class="kind"><input type="radio" name="kind" value="split" checked><span><b>Split only — free</b><small id="gLeft">3 free per day</small><small>Bottom, front and back pieces. About 3 minutes.</small></span></label>
+      <label class="kind"><input type="radio" name="kind" value="full"><span><b>Full mold — $5</b><small>Gyroid walls, seals, M6 screws, rounded edges, checked with verify. About 5–15 minutes.</small></span></label>
+    </fieldset>
+    <label class="fld">Skin STL<input type="file" id="gFile" accept=".stl" required></label>
+    <details><summary>Settings</summary>
+      <div class="grid2" style="margin-top:10px">
+        <label class="fld">Side and end clearance (mm)<input type="number" id="gKenar" value="6" min="1" max="30" step="0.5"></label>
+        <label class="fld">Clearance under the sole (mm)<input type="number" id="gAlt" value="3" min="0" max="30" step="0.5"></label>
+        <label class="fld">Clearance above the skin (mm)<input type="number" id="gUst" value="6" min="0" max="30" step="0.5"></label>
+        <label class="fld">Gyroid wall thickness (mm, full mold)<input type="number" id="gGyr" value="1" min="0.4" max="3" step="0.1"></label>
+        <label class="fld">Box edge rounding (mm, 0 = sharp)<input type="number" id="gKose" value="2" min="0" max="6" step="0.5"></label>
+      </div>
+      <label class="chk"><input type="checkbox" id="gNoSmooth"> Do not smooth the skin</label>
+      <label class="chk"><input type="checkbox" id="gNoGap"> Do not fill toe gaps narrower than 1.5 mm</label>
+    </details>
+    <p id="gStat" role="status"></p>
+    <div class="row">
+      <button class="btn" type="button" id="gClose">Close</button>
+      <button class="btn primary" type="submit" id="gGo">Make it</button>
+    </div>
+  </form>
+</dialog>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+const $=id=>document.getElementById(id);
+const loadTxt=$('loadtxt'),loadBar=$('loadbar'),loadBox=$('load');
+const MB=b=>(b/1048576).toFixed(1);
+const COL={bottom:[128,207,255],front:[255,170,208],back:[255,240,206],top:[255,170,208],seal:[150,150,160],inner:[190,230,170],other:[210,200,220]};
+const DIR={bottom:[0,0,-1],front:[0,-0.6,0.8],back:[0,0.6,0.8],top:[0,0,1],seal:[0.8,0,0],inner:[0,0,0],other:[0,0,0]};
+function showLoad(msg,frac){loadBox.style.display='grid';loadTxt.textContent=msg;loadBar.parentElement.style.display=frac==null?'none':'block';if(frac!=null)loadBar.style.width=Math.min(100,100*frac)+'%'}
+function hideLoad(){loadBox.style.display='none'}
+
+let THREE,OrbitControls,STLLoader;
+try{THREE=await import('three');({OrbitControls}=await import('three/addons/controls/OrbitControls.js'));({STLLoader}=await import('three/addons/loaders/STLLoader.js'))}
+catch(e){showLoad('The 3D library could not load. Check the connection and reload the page.');throw e}
+
+// ---------- mesh reading ----------
+async function fetchBytes(url,onProg){const r=await fetch(url);if(!r.ok)throw new Error(url+': '+r.status);
+  const total=+r.headers.get('content-length')||0;if(!r.body)return new Uint8Array(await r.arrayBuffer());
+  const rd=r.body.getReader(),parts=[];let n=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;onProg&&onProg(n,total)}
+  const out=new Uint8Array(n);let o=0;for(const p of parts){out.set(p,o);o+=p.length}return out}
+async function gunzip(u8){if(u8[0]!==0x1f||u8[1]!==0x8b)return u8;
+  return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())}
+function parseMBX(u8){const dv=new DataView(u8.buffer,u8.byteOffset,u8.byteLength);
+  if(String.fromCharCode(u8[0],u8[1],u8[2],u8[3])!=='MBX1')throw new Error('bad mesh file');
+  const nv=dv.getUint32(4,true),nt=dv.getUint32(8,true),buf=u8.slice(12).buffer;
+  const v=new Float32Array(buf,0,nv*3),idx=new Uint32Array(buf,nv*12,nt*3);
+  const pos=new Float32Array(nt*9);for(let i=0;i<nt*3;i++){const k=idx[i]*3;pos[i*3]=v[k];pos[i*3+1]=v[k+1];pos[i*3+2]=v[k+2]}
+  return pos}
+function parseSTLBuf(ab){const g=new STLLoader().parse(ab);const p=g.getAttribute('position').array;g.dispose();return p instanceof Float32Array?p:new Float32Array(p)}
+function stats(pos){let vol=0;const mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];
+  for(let f=0;f<pos.length;f+=9){const a0=pos[f],a1=pos[f+1],a2=pos[f+2],b0=pos[f+3],b1=pos[f+4],b2=pos[f+5],c0=pos[f+6],c1=pos[f+7],c2=pos[f+8];
+    vol+=(a0*(b1*c2-b2*c1)-a1*(b0*c2-b2*c0)+a2*(b0*c1-b1*c0))/6;
+    for(let j=0;j<9;j++){const x=pos[f+j],d=j%3;if(x<mn[d])mn[d]=x;if(x>mx[d])mx[d]=x}}
+  return {vol:Math.abs(vol),mn,mx}}
+function stlBlob(pos){const n=pos.length/9,b=new ArrayBuffer(84+50*n),dv=new DataView(b);
+  const h='Foot mold box web export';for(let i=0;i<h.length;i++)dv.setUint8(i,h.charCodeAt(i));dv.setUint32(80,n,true);
+  let o=84;for(let f=0;f<pos.length;f+=9){
+    const ux=pos[f+3]-pos[f],uy=pos[f+4]-pos[f+1],uz=pos[f+5]-pos[f+2],vx=pos[f+6]-pos[f],vy=pos[f+7]-pos[f+1],vz=pos[f+8]-pos[f+2];
+    let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=Math.hypot(nx,ny,nz)||1;
+    dv.setFloat32(o,nx/l,true);dv.setFloat32(o+4,ny/l,true);dv.setFloat32(o+8,nz/l,true);o+=12;
+    for(let j=0;j<9;j++){dv.setFloat32(o,pos[f+j],true);o+=4}o+=2}
+  return new Blob([b],{type:'model/stl'})}
+function roleOf(name){const s=name.toLowerCase();
+  if(/seal|conta/.test(s))return 'seal';if(/inner|ic_model/.test(s))return 'inner';
+  if(/bottom|_alt/.test(s))return 'bottom';if(/top|_ust/.test(s))return 'top';if(/front|_on_/.test(s))return 'front';if(/back|arka/.test(s))return 'back';
+  if(/mold_1(?!\d)/.test(s))return 'bottom';if(/mold_2(?!\d)/.test(s))return 'front';if(/mold_3(?!\d)/.test(s))return 'back';return 'other'}
+const nice=s=>s.replace(/\.stl$/i,'').replace(/_/g,' ');
+
+// ---------- scene ----------
+const view=$('view');
+let renderer;try{renderer=new THREE.WebGLRenderer({antialias:true})}catch(e){showLoad('This browser cannot show 3D (WebGL is off).');throw e}
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.localClippingEnabled=true;view.appendChild(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color('#1a0f1f');
+const camera=new THREE.PerspectiveCamera(35,1,1,5000);scene.add(camera);
+scene.add(new THREE.HemisphereLight(0xffffff,0x40284a,1.15));
+const key=new THREE.DirectionalLight(0xffffff,1.7);key.position.set(0.6,1,0.8);camera.add(key);
+const outer=new THREE.Group();outer.rotation.x=-Math.PI/2;scene.add(outer);      // files are Z-up
+const inner=new THREE.Group();outer.add(inner);
+const plane=new THREE.Plane(new THREE.Vector3(-1,0,0),0);
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.12;
+let parts=[],mn=[0,0,0],mx=[1,1,1],c=[0,0,0],R=100;
+
+function clearParts(){for(const p of parts){inner.remove(p.grp);p.geo.dispose();p.front.dispose();p.back.dispose();if(p.url&&p.own)URL.revokeObjectURL(p.url)}parts=[];$('parts').innerHTML=''}
+function setParts(list){                     // list: [{pos,name,role,color,dir,stl,url}]
+  clearParts();
+  for(const p of list){const st=stats(p.pos);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p.pos,3));g.computeVertexNormals();
+    const col=new THREE.Color(...(p.color||COL[p.role]||COL.other).map(v=>v/255));
+    const front=new THREE.MeshStandardMaterial({color:col,roughness:.55,metalness:0,side:THREE.FrontSide});
+    const back=new THREE.MeshBasicMaterial({color:col.clone().multiplyScalar(.38),side:THREE.BackSide});
+    const grp=new THREE.Group();grp.add(new THREE.Mesh(g,back),new THREE.Mesh(g,front));inner.add(grp);
+    parts.push(Object.assign({},p,st,{geo:g,grp,front,back,color3:col,dir:p.dir||DIR[p.role]||DIR.other}))}
+  if(!parts.length)return;
+  mn=[0,1,2].map(d=>Math.min(...parts.map(p=>p.mn[d])));mx=[0,1,2].map(d=>Math.max(...parts.map(p=>p.mx[d])));
+  c=[0,1,2].map(d=>(mn[d]+mx[d])/2);inner.position.set(-c[0],-c[1],-c[2]);
+  R=Math.hypot(mx[0]-mn[0],mx[1]-mn[1],mx[2]-mn[2])/2;
+  const host=$('parts');
+  parts.forEach((p,i)=>{const row=document.createElement('div');row.className='part';
+    const lab=document.createElement('label');const cb=document.createElement('input');cb.type='checkbox';cb.checked=true;cb.dataset.i=i;
+    const sw=document.createElement('span');sw.className='sw';sw.style.background='#'+p.color3.getHexString();
+    const tx=document.createElement('span');const b=document.createElement('b');b.textContent=p.name;tx.append(b);
+    const sm=document.createElement('small');sm.textContent=`${(p.mx[0]-p.mn[0]).toFixed(1)} × ${(p.mx[1]-p.mn[1]).toFixed(1)} × ${(p.mx[2]-p.mn[2]).toFixed(1)} mm · ${(p.vol/1000).toFixed(0)} cm³`;tx.append(sm);
+    lab.append(cb,sw,tx);
+    const dl=document.createElement('button');dl.type='button';dl.className='dl';dl.textContent='⬇';dl.title='Download '+(p.stl||p.name+'.stl');dl.setAttribute('aria-label',dl.title);
+    dl.onclick=()=>downloadPart(p);row.append(lab,dl);host.append(row)});
+  $('ex').value=0;$('exv').textContent='0 mm';updSection();applyXray();goView(curView,true)}
+function downloadPart(p){let url=p.url;if(!url){url=URL.createObjectURL(stlBlob(p.pos));setTimeout(()=>URL.revokeObjectURL(url),60000)}
+  const a=document.createElement('a');a.href=url;a.download=p.stl||p.name+'.stl';a.target='_blank';a.rel='noopener';document.body.append(a);a.click();a.remove()}
+$('parts').addEventListener('change',e=>{const i=+e.target.dataset.i;if(!isNaN(i))parts[i].grp.visible=e.target.checked});
+
+// pull apart
+$('ex').addEventListener('input',()=>{const d=+$('ex').value;$('exv').textContent=d+' mm';
+  parts.forEach(p=>p.grp.position.copy(new THREE.Vector3(...p.dir).normalize().multiplyScalar(p.dir.some(Boolean)?d:0)))});
+// section
+let axis='off';const sec=$('sec'),secv=$('secv'),flip=$('flip');const AX={x:0,y:1,z:2};
+function updSection(){const on=axis!=='off';sec.disabled=!on;
+  parts.forEach(p=>{p.front.clippingPlanes=on?[plane]:[];p.back.clippingPlanes=on?[plane]:[];p.front.needsUpdate=p.back.needsUpdate=true});
+  if(!on){secv.textContent='off';return}
+  const d=AX[axis],s=mn[d]+(mx[d]-mn[d])*sec.value/1000,k=flip.checked?-1:1,r=s-c[d];
+  if(d===0)plane.set(new THREE.Vector3(-k,0,0),k*r);
+  if(d===1)plane.set(new THREE.Vector3(0,0,k),k*r);
+  if(d===2)plane.set(new THREE.Vector3(0,-k,0),k*r);
+  secv.textContent=`${axis} = ${s.toFixed(1)} mm`}
+$('axis').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;axis=b.dataset.a;
+  for(const x of b.parentElement.children)x.setAttribute('aria-pressed',x===b);updSection()});
+sec.addEventListener('input',updSection);flip.addEventListener('change',updSection);
+// see-through
+function applyXray(){const on=$('xray').checked;parts.forEach(p=>{p.front.transparent=on;p.front.opacity=on?.32:1;p.front.depthWrite=!on;p.back.visible=!on;p.front.needsUpdate=true})}
+$('xray').addEventListener('change',applyXray);
+// camera
+const DIRS={iso:[1.1,0.9,1.3],top:[0,1,0.001],side:[1,0,0],front:[0,0,1],below:[0,-1,0.001]};
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;let anim=null,curView='iso';
+function goView(v,now){curView=v;const dist=R/Math.sin(THREE.MathUtils.degToRad(camera.fov/2))*1.08*(camera.aspect<1?1/camera.aspect*.85:1);
+  const end=new THREE.Vector3(...DIRS[v]).normalize().multiplyScalar(dist);camera.far=dist*10;camera.updateProjectionMatrix();
+  if(reduce||now){camera.position.copy(end);controls.target.set(0,0,0);anim=null;return}
+  anim={from:camera.position.clone(),to:end,t0:performance.now(),tgt:controls.target.clone()}}
+$('views').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  for(const x of b.parentElement.children)x.setAttribute('aria-pressed',x===b);goView(b.dataset.v)});
+function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+new ResizeObserver(resize).observe(view);resize();
+renderer.domElement.addEventListener('pointerdown',()=>{anim=null;renderer.domElement.style.cursor='grabbing'});
+addEventListener('pointerup',()=>{renderer.domElement.style.cursor='grab'});
+function tick(now){requestAnimationFrame(tick);
+  if(anim){const t=Math.min(1,(now-anim.t0)/450),e=t<.5?2*t*t:1-(-2*t+2)**2/2;camera.position.lerpVectors(anim.from,anim.to,e);controls.target.lerpVectors(anim.tgt,new THREE.Vector3(),e);if(t>=1)anim=null}
+  controls.update();renderer.render(scene,camera)}
+requestAnimationFrame(tick);
+
+// ---------- accounts (Supabase: sign-in, private files, jobs) ----------
+const SB_URL='https://yvryzptmudylvvryqksd.supabase.co',SB_KEY='sb_publishable_UmaoVel3RpRK0F594R2F8w_6kNFuEMs';   // public project address and publishable key (safe in the page)
+let sb=null,user=null,JOBS=[];
+if(SB_URL){try{const {createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');sb=createClient(SB_URL,SB_KEY)}catch(e){console.error(e)}}
+
+// ---------- boxes ----------
+const sel=$('boxSel');let BOXES=[];const extra={};let loadToken=0;
+const STATUS={awaiting_payment:'waiting for payment',queued:'in line',running:'being made',failed:'failed'};
+async function loadPieces(title,pieces,urlOf,tok){
+  const total=pieces.reduce((s,p)=>s+p.bytes,0),got=pieces.map(()=>0);
+  const prog=()=>{const g=got.reduce((a,x)=>a+x,0);showLoad(`Loading ${title}… ${MB(g)} of ${MB(total)} MB`,g/total)};prog();
+  const urls=await urlOf(pieces);
+  const list=await Promise.all(pieces.map(async(p,i)=>{const u8=await fetchBytes(urls[i],n=>{got[i]=n;prog()});
+    return {pos:parseMBX(await gunzip(u8)),name:p.name,role:p.role,color:p.color,dir:p.dir,stl:p.stl}}));
+  if(tok===loadToken){setParts(list);hideLoad()}}
+function jobActions(j){const host=$('boxAct');host.innerHTML='';const add=(txt,fn,primary)=>{const b=document.createElement('button');b.type='button';b.className='btn'+(primary?' primary':'');b.textContent=txt;b.onclick=fn;host.append(b)};
+  if(j.status==='awaiting_payment'&&j.checkout_url)add('Pay $5',()=>location.href=j.checkout_url,true);
+  if(j.status==='failed'&&(j.kind==='split'||j.paid))add('Try again',()=>retryJob(j));
+  if(['done','failed','awaiting_payment'].includes(j.status))add('Delete',()=>deleteJob(j))}
+async function openBox(id){const tok=++loadToken;$('boxAct').innerHTML='';
+  if(extra[id]){$('boxDesc').textContent=extra[id].desc;setParts(extra[id].parts);hideLoad();return}
+  try{
+    if(id.startsWith('job-')){const j=JOBS.find(x=>'job-'+x.id===id);if(!j)return;jobActions(j);
+      history.replaceState(null,'','#'+id);
+      if(j.status!=='done'){clearParts();$('boxDesc').textContent=(j.kind==='full'?'Full mold':'Split only')+' · '+STATUS[j.status]+'.';
+        showLoad(j.message||('This box is '+STATUS[j.status]+'.'));return}
+      $('boxDesc').textContent=j.result.desc;
+      await loadPieces(j.name,j.result.pieces,async ps=>{const {data,error}=await sb.storage.from('boxes').createSignedUrls(ps.map(p=>p.file),600);
+        if(error)throw error;return data.map(d=>d.signedUrl)},tok);return}
+    const b=BOXES.find(x=>x.id===id);if(!b)return;$('boxDesc').textContent=b.desc;history.replaceState(null,'','#'+id);
+    await loadPieces(b.title,b.pieces,async ps=>ps.map(p=>p.file),tok)}
+  catch(e){if(tok===loadToken)showLoad('This box could not be loaded. Reload the page to try again.');console.error(e)}}
+function addExtra(id,title,desc,list){extra[id]={desc,parts:list};let o=[...sel.options].find(x=>x.value===id);
+  if(!o){o=document.createElement('option');o.value=id;sel.prepend(o)}o.textContent=title;sel.value=id;openBox(id)}
+sel.addEventListener("change",()=>openBox(sel.value));
+try{BOXES=await (await fetch('boxes.json')).json()}catch(e){showLoad('The list of boxes could not be loaded. Reload the page.');throw e}
+function fillList(){const cur=sel.value;sel.innerHTML='';
+  for(const id in extra){const o=document.createElement('option');o.value=id;o.textContent='Your files';sel.append(o)}
+  const g1=document.createElement('optgroup');g1.label='Example';for(const b of BOXES){const o=document.createElement('option');o.value=b.id;o.textContent=b.title;g1.append(o)}sel.append(g1);
+  if(JOBS.length){const g=document.createElement('optgroup');g.label='My boxes';
+    for(const j of JOBS){const o=document.createElement('option');o.value='job-'+j.id;o.textContent=j.name+(j.status==='done'?'':` (${STATUS[j.status]})`);g.append(o)}sel.append(g)}
+  if([...sel.options].some(o=>o.value===cur))sel.value=cur}
+
+// ---------- my jobs ----------
+let pollT=null;
+async function refreshJobs(openId){if(!sb||!user){JOBS=[];fillList();return}
+  const {data,error}=await sb.from('jobs').select('*').order('created_at',{ascending:false}).limit(100);
+  if(error){console.error(error);return}
+  const before=Object.fromEntries(JOBS.map(j=>[j.id,j.status+'|'+(j.message||'')]));JOBS=data;fillList();
+  const curJob=sel.value.startsWith('job-')&&JOBS.find(j=>'job-'+j.id===sel.value);
+  if(openId){sel.value='job-'+openId;openBox(sel.value)}
+  else if(curJob&&before[curJob.id]!==curJob.status+'|'+(curJob.message||''))openBox(sel.value);
+  else if(sel.value.startsWith('job-')&&!curJob){sel.value=BOXES[0].id;openBox(sel.value)}
+  updLeft();clearTimeout(pollT);
+  if(JOBS.some(j=>['queued','running','awaiting_payment'].includes(j.status)))pollT=setTimeout(()=>refreshJobs(),12000)}
+const today=()=>{const d=new Date();d.setUTCHours(0,0,0,0);return d}
+function splitsLeft(){return Math.max(0,3-JOBS.filter(j=>j.kind==='split'&&j.status!=='failed'&&new Date(j.created_at)>=today()).length)}
+function updLeft(){const n=splitsLeft();$('gLeft').textContent=`${n} of 3 free splits left today`}
+async function retryJob(j){const {data,error}=await sb.functions.invoke('create-job',{body:{action:'retry',job_id:j.id}});
+  if(error){alert(await errText(error));return}refreshJobs(j.id)}
+async function deleteJob(j){if(!confirm(`Delete "${j.name}" and its files? This cannot be undone.`))return;
+  const files=[j.skin_path,...(j.result?.pieces||[]).map(p=>p.file)];
+  await sb.storage.from('skins').remove([j.skin_path]);if(j.result)await sb.storage.from('boxes').remove(files.slice(1));
+  const {error}=await sb.from('jobs').delete().eq('id',j.id);if(error)alert('Could not delete: '+error.message);
+  sel.value=BOXES[0].id;await refreshJobs();openBox(sel.value)}
+async function errText(e){try{const b=await e.context.json();return b.error||e.message}catch(_){return e.message||String(e)}}
+
+// ---------- sign-in ----------
+const acct=$('acct');
+function setUser(u){user=u;$('who').textContent=u?u.email:'';$('acctBtn').textContent=u?'Sign out':'Sign in'}
+$('acctBtn').onclick=async()=>{if(!sb){alert('Accounts are being set up. Please come back soon.');return}
+  if(user){await sb.auth.signOut();return}$('aStat').textContent='';acct.showModal()};
+$('aClose').onclick=()=>acct.close();
+async function auth(up){const email=$('aEmail').value.trim(),password=$('aPass').value;
+  if(!$('acctForm').reportValidity())return;$('aStat').textContent=up?'Creating your account…':'Signing in…';
+  const {data,error}=up?await sb.auth.signUp({email,password}):await sb.auth.signInWithPassword({email,password});
+  if(error){$('aStat').textContent=error.message;return}
+  if(!data.session){$('aStat').textContent='Check your email to confirm the account, then sign in.';return}
+  acct.close();if(pending){pending=false;openGen()}}
+$('acctForm').onsubmit=e=>{e.preventDefault();auth(false)};$('aUp').onclick=()=>auth(true);
+if(sb){sb.auth.onAuthStateChange((ev,s)=>{const u=s?.user||null;if((u&&u.id)!==(user&&user.id)){setUser(u);refreshJobs()}});
+  const {data:{session}}=await sb.auth.getSession();setUser(session?.user||null);await refreshJobs()}else fillList();
+const fresh=JOBS.find(j=>j.status!=='done'&&Date.now()-new Date(j.updated_at)<3600e3);   // e.g. back from the payment page
+const start=[...sel.options].find(o=>'#'+o.value===location.hash)||(fresh&&[...sel.options].find(o=>o.value==='job-'+fresh.id))||[...sel.options].find(o=>o.value===BOXES[0].id);sel.value=start.value;openBox(start.value);
+
+// ---------- open local STLs ----------
+async function openFiles(files){files=[...files].filter(f=>/\.stl$/i.test(f.name));if(!files.length)return;
+  showLoad(`Reading ${files.length} file${files.length>1?'s':''}…`);
+  try{const list=[];for(const f of files){const role=roleOf(f.name);list.push({pos:parseSTLBuf(await f.arrayBuffer()),name:nice(f.name),role,stl:f.name})}
+    addExtra('local','Your files',files.map(f=>f.name).join(', ')+' (opened from your computer; nothing is uploaded).',list)}
+  catch(e){showLoad('That file could not be read as an STL.');console.error(e)}}
+$('openBtn').onclick=()=>$('openFile').click();$('openFile').onchange=e=>{openFiles(e.target.files);e.target.value=''};
+view.addEventListener('dragover',e=>{e.preventDefault();view.classList.add('drag')});
+view.addEventListener('dragleave',()=>view.classList.remove('drag'));
+view.addEventListener('drop',e=>{e.preventDefault();view.classList.remove('drag');openFiles(e.dataTransfer.files)});
+
+// ---------- generator ----------
+const dlg=$('gen');let pending=false;
+function openGen(){if(!sb){alert('Accounts are being set up. Please come back soon.');return}
+  if(!user){pending=true;$('aStat').textContent='Sign in or create a free account to make a box.';acct.showModal();return}
+  $('gStat').textContent='';$('gGo').disabled=false;updKind();dlg.showModal()}
+function updKind(){const full=dlg.querySelector('input[name=kind]:checked').value==='full';
+  $('gGo').textContent=full?'Pay $5 and make it':'Make it (free)';updLeft()}
+dlg.querySelectorAll('input[name=kind]').forEach(r=>r.onchange=updKind);
+$('genBtn').onclick=openGen;$('gClose').onclick=()=>dlg.close();
+// Compact the skin before upload: exact same triangles, vertices shared (MBX1), gzip. Usually 4–6× smaller than STL.
+function weld(pos){const n=pos.length/3,bits=new Uint32Array(pos.buffer,pos.byteOffset,pos.length);let cap=1;while(cap<n*2)cap*=2;
+  const tab=new Int32Array(cap).fill(-1),vb=new Uint32Array(n*3),idx=new Uint32Array(n);let nv=0;
+  for(let i=0;i<n;i++){const a=bits[3*i],b=bits[3*i+1],c=bits[3*i+2];let h=(Math.imul(a,73856093)^Math.imul(b,19349663)^Math.imul(c,83492791))&(cap-1);
+    for(;;){const s=tab[h];if(s<0){tab[h]=nv;vb[3*nv]=a;vb[3*nv+1]=b;vb[3*nv+2]=c;idx[i]=nv++;break}
+      if(vb[3*s]===a&&vb[3*s+1]===b&&vb[3*s+2]===c){idx[i]=s;break}h=(h+1)&(cap-1)}}
+  return {vb:vb.subarray(0,nv*3),idx,nv,nt:n/3}}
+async function packSkin(file){const pos=parseSTLBuf(await file.arrayBuffer());if(!pos.length)throw new Error('The STL has no triangles.');
+  const {vb,idx,nv,nt}=weld(pos);const head=new Uint8Array(12);head.set([77,66,88,49]);const dv=new DataView(head.buffer);dv.setUint32(4,nv,true);dv.setUint32(8,nt,true);
+  const gz=await new Response(new Blob([head,vb,idx]).stream().pipeThrough(new CompressionStream('gzip'))).blob();return {gz,nt}}
+$('gForm').onsubmit=async e=>{e.preventDefault();const st=$('gStat'),go=$('gGo');
+  const kind=dlg.querySelector('input[name=kind]:checked').value,file=$('gFile').files[0],name=$('gName').value.trim();
+  if(!file||!name)return;if(kind==='split'&&splitsLeft()<=0){st.textContent='You have used your 3 free splits for today. Try again tomorrow, or make a full mold.';return}
+  go.disabled=true;
+  try{st.textContent='Reading and compressing the skin…';const {gz,nt}=await packSkin(file);
+    if(gz.size>50*1048576)throw new Error(`The skin is still ${MB(gz.size)} MB after compressing (limit 50 MB). Reduce its triangles (${nt.toLocaleString()} now).`);
+    st.textContent=`Uploading ${MB(gz.size)} MB (${nt.toLocaleString()} triangles)…`;
+    const path=`${user.id}/${crypto.randomUUID()}.mbx.gz`;
+    const up=await sb.storage.from('skins').upload(path,gz,{contentType:'application/gzip'});if(up.error)throw up.error;
+    st.textContent='Sending the request…';
+    const params={kenar:+$('gKenar').value,alt:+$('gAlt').value,ust:+$('gUst').value,gyroid:+$('gGyr').value,kose:+$('gKose').value,no_smooth:$('gNoSmooth').checked,no_gap_fill:$('gNoGap').checked};
+    const {data,error}=await sb.functions.invoke('create-job',{body:{action:'create',kind,name,skin_path:path,params}});
+    if(error)throw new Error(await errText(error));
+    if(data.checkout_url){st.textContent='Opening the payment page…';location.href=data.checkout_url;return}
+    dlg.close();await refreshJobs(data.job_id)}
+  catch(err){st.textContent=err.message||String(err);go.disabled=false;console.error(err)}};
+</script>
+</body>
+</html>

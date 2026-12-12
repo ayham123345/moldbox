@@ -1,0 +1,99 @@
+[
+ {
+  "id": "pes-cavus-v4",
+  "title": "Pes cavus v4",
+  "desc": "Full mold: 3 pieces + 2 seals, gyroid walls, rounded edges, corner seals, M6 screws.",
+  "pieces": [
+   {
+    "file": "boxes/pes-cavus-v4/pes_cavus_v4_mold_1_bottom.mbx.gz",
+    "stl": "pes_cavus_v4_mold_1_bottom.stl",
+    "name": "Bottom",
+    "role": "bottom",
+    "color": [
+     128,
+     207,
+     255
+    ],
+    "dir": [
+     0,
+     0,
+     -1
+    ],
+    "faces": 307820,
+    "bytes": 2549614
+   },
+   {
+    "file": "boxes/pes-cavus-v4/pes_cavus_v4_mold_2_front.mbx.gz",
+    "stl": "pes_cavus_v4_mold_2_front.stl",
+    "name": "Front",
+    "role": "front",
+    "color": [
+     255,
+     170,
+     208
+    ],
+    "dir": [
+     0,
+     -0.6,
+     0.8
+    ],
+    "faces": 797028,
+    "bytes": 6189499
+   },
+   {
+    "file": "boxes/pes-cavus-v4/pes_cavus_v4_mold_3_back.mbx.gz",
+    "stl": "pes_cavus_v4_mold_3_back.stl",
+    "name": "Back",
+    "role": "back",
+    "color": [
+     255,
+     240,
+     206
+    ],
+    "dir": [
+     0,
+     0.6,
+     0.8
+    ],
+    "faces": 215868,
+    "bytes": 1805230
+   },
+   {
+    "file": "boxes/pes-cavus-v4/pes_cavus_v4_seal_1_bottom_top.mbx.gz",
+    "stl": "pes_cavus_v4_seal_1_bottom_top.stl",
+    "name": "Seal bottom / top",
+    "role": "seal",
+    "color": [
+     150,
+     150,
+     160
+    ],
+    "dir": [
+     0.8,
+     0,
+     0
+    ],
+    "faces": 76442,
+    "bytes": 499073
+   },
+   {
+    "file": "boxes/pes-cavus-v4/pes_cavus_v4_seal_2_front_back.mbx.gz",
+    "stl": "pes_cavus_v4_seal_2_front_back.stl",
+    "name": "Seal front / back",
+    "role": "seal",
+    "color": [
+     150,
+     150,
+     160
+    ],
+    "dir": [
+     -0.8,
+     0,
+     0
+    ],
+    "faces": 3786,
+    "bytes": 29237
+   }
+  ]
+ }
+]
