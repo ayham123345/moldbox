@@ -27,6 +27,7 @@ a{color:var(--rose)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 header{padding:14px max(3vw,16px) 10px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:space-between}
 header p{margin:2px 0 0;color:var(--soft);font-size:14px;max-width:70ch}
+header .contact a{color:inherit;text-decoration:underline}
 .hbtns{display:flex;gap:8px;flex-wrap:wrap}
 .btn{min-height:40px;padding:6px 14px;border-radius:10px;border:1px solid var(--line);background:var(--btn);cursor:pointer;font-size:14px;display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--ink)}
 .btn.primary{background:var(--rose);border-color:var(--rose);color:#1a0f1f;font-weight:600}
@@ -86,7 +87,7 @@ details summary{cursor:pointer;color:var(--soft);font-size:14px}
 </head>
 <body>
 <header>
-  <div><h1>Foot Mold Box Generator</h1><p>Resin mold boxes for silicone foot models. Drag to turn, scroll or pinch to zoom, right-drag or two fingers to pan.</p></div>
+  <div><h1>Foot Mold Box Generator</h1><p>Resin mold boxes for silicone foot models. Drag to turn, scroll or pinch to zoom, right-drag or two fingers to pan.</p><p class="contact">Problems or requests? <a href="#" id="contactLink" data-u="ayham.albezri23" data-d="gmail.com">Email us</a></p></div>
   <div class="hbtns">
     <span id="who"></span>
     <button class="btn" id="acctBtn" type="button">Sign in</button>
@@ -417,5 +418,6 @@ $('gForm').onsubmit=async e=>{e.preventDefault();const st=$('gStat'),go=$('gGo')
   catch(err){st.textContent=err.message||String(err);go.disabled=false;console.error(err)}};
 </script>
 <noscript><p>Foot Mold Box Generator makes 3D-printable resin mold boxes from a foot scan (STL) for casting silicone foot models. Turn on JavaScript to view molds in 3D and generate your own: free split molds, or a full mold with gyroid walls, seals and M6 screws for $5.</p></noscript>
+<script>(()=>{const l=document.getElementById('contactLink');if(!l)return;const m=l.dataset.u+'@'+l.dataset.d;l.textContent=m;l.href='mailto:'+m+'?subject='+encodeURIComponent('Foot Mold Box Generator');})();</script>
 </body>
 </html>
