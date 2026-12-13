@@ -1,4 +1,4 @@
-# Foot mold box
+# Foot Mold Box Generator
 
 Website: https://ayham123345.github.io/moldbox/
 
