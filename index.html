@@ -3,8 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Foot mold box viewer and generator</title>
-<meta name="description" content="View resin-printable foot mold boxes in 3D, open your own STL files, or generate a new mold box from a foot skin STL.">
+<title>Mold Box – foot mold box generator (STL to 3D-printable mold)</title>
+<meta name="description" content="Make a 3D-printable resin mold box from a foot scan (STL) for casting silicone foot models. Free split mold, or a full mold with gyroid walls, seals and screws for $5. View molds in 3D in your browser.">
+<link rel="canonical" href="https://ayham123345.github.io/moldbox/">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Mold Box">
+<meta property="og:title" content="Mold Box – foot mold box generator">
+<meta property="og:description" content="Upload a foot scan (STL) and get a 3D-printable resin mold box for silicone foot models. Free split, full mold $5.">
+<meta property="og:url" content="https://ayham123345.github.io/moldbox/">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Mold Box","url":"https://ayham123345.github.io/moldbox/","applicationCategory":"DesignApplication","operatingSystem":"Any (web browser)","description":"Generate 3D-printable resin mold boxes from a foot scan STL for casting silicone foot models.","offers":[{"@type":"Offer","name":"Split mold","price":"0","priceCurrency":"USD"},{"@type":"Offer","name":"Full mold box","price":"5","priceCurrency":"USD"}]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -407,5 +416,6 @@ $('gForm').onsubmit=async e=>{e.preventDefault();const st=$('gStat'),go=$('gGo')
     dlg.close();await refreshJobs(data.job_id)}
   catch(err){st.textContent=err.message||String(err);go.disabled=false;console.error(err)}};
 </script>
+<noscript><p>Mold Box makes 3D-printable resin mold boxes from a foot scan (STL) for casting silicone foot models. Turn on JavaScript to view molds in 3D and generate your own: free split molds, or a full mold with gyroid walls, seals and M6 screws for $5.</p></noscript>
 </body>
 </html>
